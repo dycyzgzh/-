@@ -12,6 +12,19 @@
         <button type="button" class="btnAux" @click="fillExample">{{ cur.example }}</button>
         <button type="button" class="btnAux" @click="resetForm">{{ cur.clear }}</button>
       </div>
+      <div class="modeBar">
+        <div class="segmented modeSegmented" role="group" :aria-label="cur.sectionModeLabel">
+          <label class="segItem">
+            <input v-model="form.section_mode" type="radio" value="design" />
+            <span>{{ cur.sectionDesign }}</span>
+          </label>
+          <label class="segItem">
+            <input v-model="form.section_mode" type="radio" value="verify" />
+            <span>{{ cur.sectionVerify }}</span>
+          </label>
+        </div>
+        <div class="modeHint mutedText">{{ form.section_mode === "verify" ? cur.verifyModeHint : cur.designModeHint }}</div>
+      </div>
     </div>
 
     <div class="grid">
@@ -78,28 +91,58 @@
         </div>
 
         <div v-if="showAnyDemand" class="divider" />
+        <h4 v-if="showAnyDemand && form.section_mode === 'verify'" class="sectionSubheading">{{ cur.effectsTitle }}</h4>
 
         <div v-if="showDemandN" class="row">
           <label>{{ cur.internalForce }} <span v-math="'N \ (kN)'"></span></label>
           <div class="field">
-            <input v-model.number="form.demand_n_kn" type="number" step="1" inputmode="decimal" />
-            <div class="help mutedText">{{ curLang === 'zh' ? '用于轴压/偏心/轴压比校核' : 'For axial/eccentric/ratio check' }}</div>
+            <input
+              v-model.number="form.demand_n_kn"
+              type="number"
+              step="1"
+              inputmode="decimal"
+              :class="{ invalid: !!errors.demand_n_kn }"
+            />
+            <div v-if="errors.demand_n_kn" class="help errorText">{{ errors.demand_n_kn }}</div>
+            <div v-else class="help mutedText">{{ curLang === 'zh' ? '用于轴压/偏心/轴压比校核' : 'For axial/eccentric/ratio check' }}</div>
           </div>
         </div>
         <div v-if="showDemandM" class="row">
           <label>{{ cur.internalForce }} <span v-math="'M \ (kN \cdot m)'"></span></label>
           <div class="field">
-            <input v-model.number="form.demand_m_knm" type="number" step="0.1" inputmode="decimal" />
-            <div class="help mutedText">
-              {{ form.calc_method === "bending_normal" ? cur.demandMBendingHint : (curLang === 'zh' ? '用于偏心受压校核' : 'For eccentric compression check') }}
+            <input
+              v-model.number="form.demand_m_knm"
+              type="number"
+              step="0.1"
+              inputmode="decimal"
+              :class="{ invalid: !!errors.demand_m_knm }"
+            />
+            <div v-if="errors.demand_m_knm" class="help errorText">{{ errors.demand_m_knm }}</div>
+            <div v-else class="help mutedText">
+              {{
+                form.section_mode === "verify"
+                  ? cur.demandMVerifyHint
+                  : form.calc_method === "bending_normal"
+                    ? cur.demandMBendingHint
+                    : curLang === 'zh'
+                      ? '用于偏心受压校核'
+                      : 'For eccentric compression check'
+              }}
             </div>
           </div>
         </div>
         <div v-if="showDemandV" class="row">
           <label>{{ cur.internalForce }} <span v-math="'V \ (kN)'"></span></label>
           <div class="field">
-            <input v-model.number="form.demand_v_kn" type="number" step="1" inputmode="decimal" />
-            <div class="help mutedText">{{ curLang === 'zh' ? '用于受剪校核' : 'For shear check' }}</div>
+            <input
+              v-model.number="form.demand_v_kn"
+              type="number"
+              step="1"
+              inputmode="decimal"
+              :class="{ invalid: !!errors.demand_v_kn }"
+            />
+            <div v-if="errors.demand_v_kn" class="help errorText">{{ errors.demand_v_kn }}</div>
+            <div v-else class="help mutedText">{{ curLang === 'zh' ? '用于受剪校核' : 'For shear check' }}</div>
           </div>
         </div>
 
@@ -409,10 +452,14 @@
 
     <section v-if="result" ref="resultSection" class="card resultsCard">
       <h3 class="resultsTitle">{{ cur.results }}</h3>
+      <div v-if="verifyVerdict" class="verifyBanner" :class="'verifyBanner--' + verifyVerdict.kind">
+        <div class="verifyBannerTitle">{{ verifyVerdict.title }}</div>
+        <div v-if="verifyVerdict.detail" class="verifyBannerDetail">{{ verifyVerdict.detail }}</div>
+      </div>
       <div class="kpiGrid">
         <div class="kpiCard kpiCard--hero">
           <div class="kpiLabel" v-math="primaryLabel"></div>
-          <div class="kpiValue kpiValue--xl">{{ fmt(primaryValue, 2) }}</div>
+          <div class="kpiValue kpiValue--xl">{{ fmt(primaryValue, primaryDigits) }}</div>
           <div class="kpiUnit" v-math="primaryUnit"></div>
         </div>
         <div class="kpiCard kpiCard--conc">
@@ -582,14 +629,14 @@
 
       <div v-if="form.calc_method === 'axial_ratio'" class="schemeLoading">{{ cur.axialRatioHint }}</div>
 
-      <div v-else class="schemeHeader">
+      <div v-else-if="form.section_mode === 'design'" class="schemeHeader">
         <h4 class="sectionHeading">{{ cur.schemeSuggestions }}</h4>
         <button type="button" class="btnAux" @click="generateSchemes" :disabled="schemeLoading">{{ cur.regenerate }}</button>
       </div>
 
-      <div v-if="form.calc_method !== 'axial_ratio' && schemeLoading" class="schemeLoading">{{ cur.generating }}</div>
+      <div v-if="form.section_mode === 'design' && form.calc_method !== 'axial_ratio' && schemeLoading" class="schemeLoading">{{ cur.generating }}</div>
 
-      <div v-else-if="form.calc_method !== 'axial_ratio'" class="schemeGrid schemeGrid--three">
+      <div v-else-if="form.section_mode === 'design' && form.calc_method !== 'axial_ratio'" class="schemeGrid schemeGrid--three">
         <div class="schemeCard">
           <div class="schemeTop">
             <div class="schemeTitle">{{ cur.cheapScheme }}</div>
@@ -683,6 +730,13 @@
           </div>
           <div v-else class="schemeEmpty">{{ cur.noGreenScheme }}</div>
         </div>
+      </div>
+
+      <div
+        v-else-if="form.section_mode === 'verify' && form.calc_method !== 'axial_ratio'"
+        class="verifyNoSchemes mutedText"
+      >
+        {{ cur.verifyNoSchemes }}
       </div>
     </section>
 
@@ -859,6 +913,21 @@ const t = {
     rebarGradeOld: "原纵筋强度等级",
     rebarGradeNew: "新增纵筋强度等级",
     demandMBendingHint: "设计弯矩 M：用于 u=M/M_Rd 校核；填写后方案均在 u≤1 前提下筛选",
+    sectionModeLabel: "工作模式",
+    sectionDesign: "截面设计",
+    sectionVerify: "截面校核",
+    designModeHint: "侧重截面与配筋拟定，可生成省钱/安全/低碳方案对比。",
+    verifyModeHint: "须按承载力类型填写对应内力，给出 u≤1（或轴压比 n）等校核结论；不生成方案对比。",
+    effectsTitle: "作用效应（设计值）",
+    demandMVerifyHint: "设计弯矩 M（须填写，用于 u=M/M_Rd）",
+    verifyPass: "截面校核：满足",
+    verifyFail: "截面校核：不满足",
+    verifyNoUtil: "未得到利用率 u",
+    verifyNoUtilHint: "请检查内力是否已填、承载力是否返回正常。",
+    verifyAxialTitle: "轴压比 n（请与规范限值比对）",
+    verifyAxialDetail: "计算得 n = {n}。",
+    verifyAxialUnknown: "轴压比未能计算（请检查是否输入轴力 N）。",
+    verifyNoSchemes: "校核模式下不生成方案对比；可切换到「截面设计」查看省钱/安全/低碳建议。",
     originalSteelCount: "原纵筋数量",
     originalSteelDia: "原纵筋直径",
     newSteelCount: "新增纵筋数量",
@@ -983,6 +1052,8 @@ const t = {
       b1_lt_b0: "b1 不能小于 b0",
       h1_lt_h0: "h1 不能小于 h0",
       dia_req: "数量大于 0 时直径必须大于 0",
+      demandRequired: "校核模式须填写有效数值（>0）",
+      demandNonNeg: "校核模式须填写有效数值（≥0）",
     },
     safeTags: {
       lower_u: "降低校核系数",
@@ -1025,6 +1096,21 @@ const t = {
     rebarGradeOld: "Original longitudinal bar grade",
     rebarGradeNew: "Added longitudinal bar grade",
     demandMBendingHint: "Design moment M: used for u = M / M_Rd; with M set, schemes require u ≤ 1",
+    sectionModeLabel: "Work mode",
+    sectionDesign: "Section design",
+    sectionVerify: "Section verification",
+    designModeHint: "Focus on sizing and rebar; enables cheaper/safer/lower-carbon scheme suggestions.",
+    verifyModeHint: "Requires design forces for the selected check; shows u≤1 (or axial ratio n) conclusions; no scheme comparison.",
+    effectsTitle: "Design actions",
+    demandMVerifyHint: "Design moment M (required for u = M / M_Rd)",
+    verifyPass: "Section check: OK",
+    verifyFail: "Section check: Not OK",
+    verifyNoUtil: "Utilization u not available",
+    verifyNoUtilHint: "Check that forces are entered and capacity is returned.",
+    verifyAxialTitle: "Axial ratio n (compare to code limits)",
+    verifyAxialDetail: "Computed n = {n}.",
+    verifyAxialUnknown: "Axial ratio could not be computed (check axial force N).",
+    verifyNoSchemes: "Verification mode does not generate scheme comparisons; switch to Section design for suggestions.",
     originalSteelCount: "Orig. Rebar Count",
     originalSteelDia: "Orig. Rebar Dia.",
     newSteelCount: "New Rebar Count",
@@ -1149,6 +1235,8 @@ const t = {
       b1_lt_b0: "b1 cannot be less than b0",
       h1_lt_h0: "h1 cannot be less than h0",
       dia_req: "Diameter required if count > 0",
+      demandRequired: "Verification mode requires a valid value (>0)",
+      demandNonNeg: "Verification mode requires a valid value (≥0)",
     },
     safeTags: {
       lower_u: "Lower Util.",
@@ -1168,6 +1256,7 @@ function toggleLang() {
 }
 
 const form = reactive({
+  section_mode: "design",
   calc_method: "bending_normal",
   province: "北京",
   climate_source: "province",
@@ -1233,6 +1322,16 @@ watch(
   },
 );
 
+watch(
+  () => form.section_mode,
+  () => {
+    schemes.cheap = null;
+    schemes.safe = null;
+    schemes.green = null;
+    schemes.cheapIsOptimal = false;
+  },
+);
+
 const showShearParams = computed(() => form.calc_method === "bending_shear" || form.calc_method === "column_shear");
 const showDemandN = computed(() => ["axial_compression", "eccentric_compression", "axial_ratio"].includes(form.calc_method));
 const showDemandM = computed(() => ["eccentric_compression", "bending_normal"].includes(form.calc_method));
@@ -1295,6 +1394,7 @@ watch(
   () => form.calc_method,
   (m, prev) => {
     if (!m || m === prev) return;
+    if (form.section_mode !== "design") return;
 
     let changed = false;
     const toNum = (v) => Number(v);
@@ -1376,6 +1476,31 @@ const errors = computed(() => {
   if (!(Number(form.coeff.alpha1) > 0)) e.alpha1 = tErr.gt0;
   if (!(Number(form.coeff.beta1) > 0)) e.beta1 = tErr.gt0;
 
+  if (form.section_mode === "verify") {
+    if (showDemandN.value) {
+      const v = form.demand_n_kn;
+      if (v == null || v === "" || !Number.isFinite(Number(v)) || Number(v) <= 0) {
+        e.demand_n_kn = tErr.demandRequired;
+      }
+    }
+    if (showDemandM.value) {
+      const v = form.demand_m_knm;
+      if (form.calc_method === "eccentric_compression") {
+        if (v == null || v === "" || !Number.isFinite(Number(v)) || Number(v) < 0) {
+          e.demand_m_knm = tErr.demandNonNeg;
+        }
+      } else if (v == null || v === "" || !Number.isFinite(Number(v)) || Number(v) <= 0) {
+        e.demand_m_knm = tErr.demandRequired;
+      }
+    }
+    if (showDemandV.value) {
+      const v = form.demand_v_kn;
+      if (v == null || v === "" || !Number.isFinite(Number(v)) || Number(v) <= 0) {
+        e.demand_v_kn = tErr.demandRequired;
+      }
+    }
+  }
+
   return e;
 });
 
@@ -1423,7 +1548,13 @@ const safeTagText = computed(() => {
   return schemeMetric.value.better === "lower" ? tSafe.lower : tSafe.higher;
 });
 
+const verifyShowsUtilHero = computed(() => {
+  if (form.section_mode !== "verify" || !result.value) return false;
+  return Number.isFinite(Number(result.value.utilization));
+});
+
 const primaryLabel = computed(() => {
+  if (verifyShowsUtilHero.value) return "u";
   const m = form.calc_method;
   if (m === "bending_normal") return "M_{Rd}";
   if (m === "bending_shear") return "V_{Rd}";
@@ -1436,6 +1567,7 @@ const primaryLabel = computed(() => {
 });
 
 const primaryUnit = computed(() => {
+  if (verifyShowsUtilHero.value) return "-";
   const m = form.calc_method;
   if (m === "bending_normal") return "kN \cdot m";
   if (m === "bending_shear") return "kN";
@@ -1449,6 +1581,7 @@ const primaryUnit = computed(() => {
 
 const primaryValue = computed(() => {
   if (!result.value) return null;
+  if (verifyShowsUtilHero.value) return result.value.utilization;
   const m = form.calc_method;
   if (m === "bending_normal") return result.value.m_capacity_knm;
   if (m === "bending_shear") return result.value.v_capacity_kn;
@@ -1458,6 +1591,45 @@ const primaryValue = computed(() => {
   if (m === "axial_ratio") return result.value.axial_ratio;
   if (m === "shear_wall") return result.value.v_capacity_kn;
   return null;
+});
+
+const primaryDigits = computed(() => {
+  if (verifyShowsUtilHero.value) return 3;
+  if (form.calc_method === "axial_ratio") return 4;
+  return 2;
+});
+
+const verifyVerdict = computed(() => {
+  if (form.section_mode !== "verify" || !result.value) return null;
+  const res = result.value;
+  const m = form.calc_method;
+  if (m === "axial_ratio") {
+    const n = Number(res.axial_ratio);
+    if (!Number.isFinite(n)) {
+      return { kind: "unknown", title: cur.value.verifyAxialUnknown, detail: null };
+    }
+    return {
+      kind: "info",
+      title: cur.value.verifyAxialTitle,
+      detail: cur.value.verifyAxialDetail.replace("{n}", fmt(n, 4)),
+    };
+  }
+  const u = Number(res.utilization);
+  if (!Number.isFinite(u)) {
+    return { kind: "unknown", title: cur.value.verifyNoUtil, detail: cur.value.verifyNoUtilHint };
+  }
+  if (u <= 1) {
+    return {
+      kind: "pass",
+      title: cur.value.verifyPass,
+      detail: (curLang.value === "zh" ? "当前" : "Current") + ` u = ${fmt(u, 3)}`,
+    };
+  }
+  return {
+    kind: "fail",
+    title: cur.value.verifyFail,
+    detail: (curLang.value === "zh" ? "当前" : "Current") + ` u = ${fmt(u, 3)}`,
+  };
 });
 
 const displayClimateType = computed(() => {
@@ -1514,7 +1686,9 @@ async function submit() {
     result.value = await evaluatePayload(basePayload);
     await nextTick();
     scrollResultIntoView();
-    generateSchemes();
+    if (form.section_mode === "design") {
+      generateSchemes();
+    }
   } catch (e) {
     error.value = e?.message || "请求失败";
     showToast(error.value);
@@ -1652,6 +1826,13 @@ function diffLines(basePayload, newPayload) {
 async function generateSchemes() {
   if (!result.value) return;
   if (schemeLoading.value) return;
+  if (form.section_mode !== "design") {
+    schemes.cheap = null;
+    schemes.safe = null;
+    schemes.green = null;
+    schemes.cheapIsOptimal = false;
+    return;
+  }
   if (form.calc_method === "axial_ratio") {
     schemes.cheap = null;
     schemes.safe = null;
@@ -2007,6 +2188,7 @@ function closeAllPanels() {
 }
 
 function fillExample() {
+  form.section_mode = "design";
   form.calc_method = "bending_normal";
   form.province = "北京";
   form.climate_source = "province";
@@ -2055,6 +2237,7 @@ function fillExample() {
 }
 
 function resetForm() {
+  form.section_mode = "design";
   form.calc_method = "bending_normal";
   form.province = "北京";
   form.climate_source = "province";
@@ -2201,6 +2384,72 @@ function resetForm() {
 .langBtn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+.modeBar {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 14px;
+}
+.modeSegmented {
+  flex: 1 1 260px;
+}
+.modeHint {
+  flex: 1 1 220px;
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.sectionSubheading {
+  margin: 6px 0 2px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+.verifyBanner {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.verifyBannerTitle {
+  font-size: 15px;
+  font-weight: 800;
+}
+.verifyBannerDetail {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.verifyBanner--pass {
+  background: color-mix(in srgb, #059669 10%, var(--surface));
+  border-color: color-mix(in srgb, #059669 32%, var(--line));
+  color: #065f46;
+}
+.verifyBanner--fail {
+  background: color-mix(in srgb, #dc2626 10%, var(--surface));
+  border-color: color-mix(in srgb, #dc2626 30%, var(--line));
+  color: #991b1b;
+}
+.verifyBanner--unknown {
+  background: #f8fafc;
+  color: #475569;
+}
+.verifyBanner--info {
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+  color: #1e3a5f;
+}
+.verifyNoSchemes {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(248, 250, 252, 0.95);
+  border: 1px dashed var(--line);
+  font-size: 13px;
+  font-weight: 700;
 }
 .topActions {
   display: flex;
