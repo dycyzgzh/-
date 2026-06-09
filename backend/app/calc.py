@@ -393,6 +393,16 @@ def calc_jacket_bending_capacity_gb_style(
         }
     }
     cur_t = titles.get(lang, titles["zh"])
+    warn_t = {
+        "zh": {
+            "rebar_scale": "受压区最大合力小于钢筋屈服拉力：按“钢筋不完全屈服”进行降阶计算（演示处理）。",
+        },
+        "en": {
+            "rebar_scale": "Max compression force is less than steel yield tension: reduced steel force assumed (demo handling).",
+        },
+    }.get(lang, {
+        "rebar_scale": "受压区最大合力小于钢筋屈服拉力：按“钢筋不完全屈服”进行降阶计算（演示处理）。",
+    })
 
     as_old_mm2 = area_rebar_mm2(rebar_old_count, rebar_old_dia_mm)
     as_new_mm2 = area_rebar_mm2(rebar_new_count, rebar_new_dia_mm)
@@ -533,14 +543,14 @@ def calc_jacket_bending_capacity_gb_style(
     if c_max_n <= 0:
         raise ValueError("受压区合力计算失败：请检查几何参数。")
     if c_max_n < t_yield_n:
-        warnings.append("受压区最大合力小于钢筋屈服拉力：按“钢筋不完全屈服”进行降阶计算（演示处理）。")
+        warnings.append(warn_t["rebar_scale"])
         steel_scale = c_max_n / t_yield_n
 
     target_t_n = t_yield_n * steel_scale
     if steel_scale != 1.0:
         calc_steps.append(
             _step(
-                title="钢筋降阶（受压区不足以平衡）",
+                title=cur_t["rebar_scale"],
                 formula=r"scale = \frac{C_{max}}{T_{yield}}, \quad T = scale \cdot T_{yield}",
                 substitution=f"C_{{max}}={_fmt(c_max_n,2)}, \\quad T_{{yield}}={_fmt(t_yield_n,2)}",
                 result=f"scale={_fmt(steel_scale,3)}, \\quad T={_fmt(target_t_n,2)}",
@@ -782,6 +792,7 @@ def calc_jacket_capacity(
             member_length_m=member_length_m,
             price_conc_yuan_per_m3=price_conc_yuan_per_m3,
             price_steel_yuan_per_kg=price_steel_yuan_per_kg,
+            lang=lang,
             fy_mpa=fy_mpa,
             fy_old_mpa=fy_old_mpa,
             fy_new_mpa=fy_new_mpa,
@@ -817,6 +828,7 @@ def calc_jacket_capacity(
             demand_v_kn=demand_v_kn,
             wall_thickness_mm=wall_thickness_mm,
             wall_length_mm=wall_length_mm,
+            lang=lang,
             fy_mpa=fy_mpa,
             fy_old_mpa=fy_old_mpa,
             fy_new_mpa=fy_new_mpa,

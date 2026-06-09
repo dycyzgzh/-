@@ -11,6 +11,16 @@
         <span class="toolbarSep" aria-hidden="true" />
         <button type="button" class="btnAux" @click="fillExample">{{ cur.example }}</button>
         <button type="button" class="btnAux" @click="resetForm">{{ cur.clear }}</button>
+        <span class="toolbarSep" aria-hidden="true" />
+        <button
+          type="button"
+          class="btnAux btnAuxToggle"
+          :class="{ 'btnAuxToggle--on': advancedFeaturesEnabled }"
+          :aria-pressed="advancedFeaturesEnabled"
+          @click="toggleAdvancedFeatures"
+        >
+          {{ advancedFeaturesEnabled ? cur.moreFeaturesActive : cur.moreFeatures }}
+        </button>
       </div>
       <div class="modeBar">
         <div class="segmented modeSegmented" role="group" :aria-label="cur.sectionModeLabel">
@@ -53,6 +63,7 @@
           </div>
         </div>
 
+        <template v-if="advancedFeaturesEnabled">
         <div class="row">
           <label>{{ cur.locationClimate }}</label>
           <div class="field">
@@ -89,6 +100,7 @@
             <div class="help mutedText">{{ cur.climateZoneHint }}</div>
           </div>
         </div>
+        </template>
 
         <div v-if="showAnyDemand" class="divider" />
         <h4 v-if="showAnyDemand && form.section_mode === 'verify'" class="sectionSubheading">{{ cur.effectsTitle }}</h4>
@@ -374,37 +386,53 @@
             <span class="summaryChevron" aria-hidden="true" />
           </span>
         </summary>
-        <div class="panelContent">
-        <div class="row">
-          <label><span v-math="'f_y \ (MPa)'"></span></label>
+        <div class="panelContent panelContent--coeff">
+        <div class="row row--coeff">
+          <label class="coeffLabel">
+            <span class="coeffSymbol" v-math="'f_y'"></span>
+            <span class="labelAnnot">{{ cur.coeffHints.fy }}</span>
+          </label>
           <div class="field">
             <input v-model.number="form.coeff.fy_mpa" :class="{ invalid: !!errors.fy_mpa }" type="number" min="0" step="10" inputmode="decimal" />
             <div v-if="errors.fy_mpa" class="help errorText">{{ errors.fy_mpa }}</div>
+            <div v-else class="help mutedText">{{ cur.coeffUnits.fy }}</div>
           </div>
         </div>
-        <div class="row">
-          <label><span v-math="'\gamma_s'"></span></label>
+        <div class="row row--coeff">
+          <label class="coeffLabel">
+            <span class="coeffSymbol" v-math="'\\gamma_s'"></span>
+            <span class="labelAnnot">{{ cur.coeffHints.gamma_s }}</span>
+          </label>
           <div class="field">
             <input v-model.number="form.coeff.gamma_s" :class="{ invalid: !!errors.gamma_s }" type="number" min="0" step="0.01" inputmode="decimal" />
             <div v-if="errors.gamma_s" class="help errorText">{{ errors.gamma_s }}</div>
           </div>
         </div>
-        <div class="row">
-          <label><span v-math="'\gamma_c'"></span></label>
+        <div class="row row--coeff">
+          <label class="coeffLabel">
+            <span class="coeffSymbol" v-math="'\\gamma_c'"></span>
+            <span class="labelAnnot">{{ cur.coeffHints.gamma_c }}</span>
+          </label>
           <div class="field">
             <input v-model.number="form.coeff.gamma_c" :class="{ invalid: !!errors.gamma_c }" type="number" min="0" step="0.01" inputmode="decimal" />
             <div v-if="errors.gamma_c" class="help errorText">{{ errors.gamma_c }}</div>
           </div>
         </div>
-        <div class="row">
-          <label><span v-math="'\alpha_1'"></span></label>
+        <div class="row row--coeff">
+          <label class="coeffLabel">
+            <span class="coeffSymbol" v-math="'\\alpha_1'"></span>
+            <span class="labelAnnot">{{ cur.coeffHints.alpha1 }}</span>
+          </label>
           <div class="field">
             <input v-model.number="form.coeff.alpha1" :class="{ invalid: !!errors.alpha1 }" type="number" min="0" step="0.01" inputmode="decimal" />
             <div v-if="errors.alpha1" class="help errorText">{{ errors.alpha1 }}</div>
           </div>
         </div>
-        <div class="row">
-          <label><span v-math="'\beta_1'"></span></label>
+        <div class="row row--coeff">
+          <label class="coeffLabel">
+            <span class="coeffSymbol" v-math="'\\beta_1'"></span>
+            <span class="labelAnnot">{{ cur.coeffHints.beta1 }}</span>
+          </label>
           <div class="field">
             <input v-model.number="form.coeff.beta1" :class="{ invalid: !!errors.beta1 }" type="number" min="0" step="0.01" inputmode="decimal" />
             <div v-if="errors.beta1" class="help errorText">{{ errors.beta1 }}</div>
@@ -414,28 +442,44 @@
         <div class="divider" />
         <h4 class="coeffSubheading sectionHeading">{{ cur.carbonFactors }}</h4>
 
-        <div class="row">
-          <label>{{ cur.efConcProd }}</label>
+        <div class="row row--coeff">
+          <label class="coeffLabel">
+            <span class="coeffSymbol" v-math="'EF_{conc,prod}'"></span>
+            <span class="labelAnnot">{{ cur.coeffHints.ef_conc_prod }}</span>
+          </label>
           <div class="field">
             <input v-model.number="form.coeff.ef_conc_prod" type="number" step="1" inputmode="decimal" />
+            <div class="help mutedText">{{ cur.coeffUnits.ef_conc_prod }}</div>
           </div>
         </div>
-        <div class="row">
-          <label>{{ cur.efSteelProd }}</label>
+        <div class="row row--coeff">
+          <label class="coeffLabel">
+            <span class="coeffSymbol" v-math="'EF_{steel,prod}'"></span>
+            <span class="labelAnnot">{{ cur.coeffHints.ef_steel_prod }}</span>
+          </label>
           <div class="field">
             <input v-model.number="form.coeff.ef_steel_prod" type="number" step="0.1" inputmode="decimal" />
+            <div class="help mutedText">{{ cur.coeffUnits.ef_steel_prod }}</div>
           </div>
         </div>
-        <div class="row">
-          <label>{{ cur.efConcEol }}</label>
+        <div class="row row--coeff">
+          <label class="coeffLabel">
+            <span class="coeffSymbol" v-math="'EF_{conc,eol}'"></span>
+            <span class="labelAnnot">{{ cur.coeffHints.ef_conc_eol }}</span>
+          </label>
           <div class="field">
             <input v-model.number="form.coeff.ef_conc_eol" type="number" step="1" inputmode="decimal" />
+            <div class="help mutedText">{{ cur.coeffUnits.ef_conc_eol }}</div>
           </div>
         </div>
-        <div class="row">
-          <label>{{ cur.efSteelEol }}</label>
+        <div class="row row--coeff">
+          <label class="coeffLabel">
+            <span class="coeffSymbol" v-math="'EF_{steel,eol}'"></span>
+            <span class="labelAnnot">{{ cur.coeffHints.ef_steel_eol }}</span>
+          </label>
           <div class="field">
             <input v-model.number="form.coeff.ef_steel_eol" type="number" step="0.01" inputmode="decimal" />
+            <div class="help mutedText">{{ cur.coeffUnits.ef_steel_eol }}</div>
           </div>
         </div>
         </div>
@@ -480,7 +524,7 @@
       </div>
 
       <div class="kpiGrid kpiGridFollow">
-        <div class="kpiCard kpiCard--sub">
+        <div v-if="advancedFeaturesEnabled" class="kpiCard kpiCard--sub">
           <div class="kpiLabel">{{ cur.climateType }} ({{ climateLocationLabel }})</div>
           <div class="kpiValue kpiValueSecondary">{{ displayClimateType }}</div>
           <div class="kpiUnit">{{ curLang === 'zh' ? '地区气候' : 'Climate' }}</div>
@@ -502,7 +546,7 @@
         </div>
       </div>
 
-      <div v-if="displaySuggestions.length" class="card suggestionsBox">
+      <div v-if="advancedFeaturesEnabled && displaySuggestions.length" class="card suggestionsBox">
         <h4 class="suggestionsHeading">{{ cur.suggestionsTitle.replace('{climate}', displayClimateType) }}</h4>
         <ul class="suggestionsList">
           <li v-for="(s, idx) in displaySuggestions" :key="idx" class="suggestionsItem">{{ s }}</li>
@@ -512,7 +556,10 @@
       <div v-if="result.utilization != null" class="checkBar">
         <div class="checkLeft">
           <div class="checkTitle">{{ cur.check }}</div>
-          <div class="checkNote" v-math="result.utilization_note || ''"></div>
+          <div class="checkNote">
+            <span v-if="isMathNote(result.utilization_note)" v-math="result.utilization_note"></span>
+            <span v-else-if="result.utilization_note">{{ result.utilization_note }}</span>
+          </div>
         </div>
         <div class="checkRight">
           <div class="checkValue">u = {{ fmt(result.utilization, 3) }}</div>
@@ -522,65 +569,101 @@
       <h4 class="midValuesHeading sectionHeading">{{ cur.midValues }}</h4>
       <div class="midGrid">
         <div class="midItem">
-          <div class="midKey" v-math="'x'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'x'"></div>
+            <div class="midAnnot">{{ cur.midHints.x }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.x_mm, 2) }}</div>
           <div class="midUnit">mm</div>
         </div>
         <div class="midItem">
-          <div class="midKey" v-math="'a'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'a'"></div>
+            <div class="midAnnot">{{ cur.midHints.a }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.a_mm, 2) }}</div>
           <div class="midUnit">mm</div>
         </div>
         <div class="midItem">
-          <div class="midKey" v-math="'y_c'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'y_c'"></div>
+            <div class="midAnnot">{{ cur.midHints.y_c }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.yc_mm, 2) }}</div>
           <div class="midUnit">mm</div>
         </div>
         <div class="midItem">
-          <div class="midKey" v-math="'scale'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'scale'"></div>
+            <div class="midAnnot">{{ cur.midHints.scale }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.steel_scale, 3) }}</div>
           <div class="midUnit">-</div>
         </div>
 
         <div class="midItem">
-          <div class="midKey" v-math="'A_{s,old}'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'A_{s,old}'"></div>
+            <div class="midAnnot">{{ cur.midHints.as_old }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.as_old_mm2, 1) }}</div>
           <div class="midUnit" v-math="'mm^2'"></div>
         </div>
         <div class="midItem">
-          <div class="midKey" v-math="'A_{s,new}'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'A_{s,new}'"></div>
+            <div class="midAnnot">{{ cur.midHints.as_new }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.as_new_mm2, 1) }}</div>
           <div class="midUnit" v-math="'mm^2'"></div>
         </div>
         <div class="midItem">
-          <div class="midKey" v-math="'A_{s,total}'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'A_{s,total}'"></div>
+            <div class="midAnnot">{{ cur.midHints.as_total }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.as_total_mm2, 1) }}</div>
           <div class="midUnit" v-math="'mm^2'"></div>
         </div>
 
         <div v-if="result.d_old_mm != null" class="midItem">
-          <div class="midKey" v-math="'d_{old}'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'d_{old}'"></div>
+            <div class="midAnnot">{{ cur.midHints.d_old }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.d_old_mm, 1) }}</div>
           <div class="midUnit">mm</div>
         </div>
         <div v-if="result.d_new_mm != null" class="midItem">
-          <div class="midKey" v-math="'d_{new}'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'d_{new}'"></div>
+            <div class="midAnnot">{{ cur.midHints.d_new }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.d_new_mm, 1) }}</div>
           <div class="midUnit">mm</div>
         </div>
 
         <div class="midItem">
-          <div class="midKey" v-math="'f_{cd,old}'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'f_{cd,old}'"></div>
+            <div class="midAnnot">{{ cur.midHints.fcd_old }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.fcd_old_mpa, 2) }}</div>
           <div class="midUnit">MPa</div>
         </div>
         <div class="midItem">
-          <div class="midKey" v-math="'f_{cd,new}'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'f_{cd,new}'"></div>
+            <div class="midAnnot">{{ cur.midHints.fcd_new }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.fcd_new_mpa, 2) }}</div>
           <div class="midUnit">MPa</div>
         </div>
         <div class="midItem">
-          <div class="midKey" v-math="'f_{yd}'"></div>
+          <div class="midKeyCol">
+            <div class="midKey" v-math="'f_{yd}'"></div>
+            <div class="midAnnot">{{ cur.midHints.fyd }}</div>
+          </div>
           <div class="midVal">{{ fmt(result.fyd_mpa, 2) }}</div>
           <div class="midUnit">MPa</div>
         </div>
@@ -590,31 +673,31 @@
         <summary class="summary">
           <span class="summaryTitle">{{ cur.calcSteps }}</span>
           <span class="summaryRight">
-            <span class="summaryHint">{{ result.calc_steps.length }} {{ curLang === 'zh' ? '步' : 'steps' }}</span>
+            <span class="summaryHint">{{ result.calc_steps.length }} {{ cur.stepLabels.stepsCount }}</span>
             <span class="summaryChevron" aria-hidden="true" />
           </span>
         </summary>
         <div class="panelContent stepsBody">
           <div v-for="(s, idx) in result.calc_steps" :key="idx" class="stepItem">
-            <div class="stepTitle">{{ idx + 1 }}. {{ s.title }}</div>
+            <div class="stepTitle">{{ idx + 1 }}. {{ localizedCalcStepTitle(s.title) }}</div>
             <div v-if="s.formula" class="stepLine">
-              <span class="stepLabel">{{ curLang === 'zh' ? '公式' : 'Formula' }}</span>
+              <span class="stepLabel">{{ cur.stepLabels.formula }}</span>
               <span class="stepText" v-math="s.formula"></span>
             </div>
             <div v-if="s.substitution" class="stepLine">
-              <span class="stepLabel">{{ curLang === 'zh' ? '代入' : 'Subst.' }}</span>
+              <span class="stepLabel">{{ cur.stepLabels.subst }}</span>
               <span class="stepText" v-math="s.substitution"></span>
             </div>
             <div v-if="s.result" class="stepLine">
-              <span class="stepLabel">{{ curLang === 'zh' ? '结果' : 'Result' }}</span>
+              <span class="stepLabel">{{ cur.stepLabels.result }}</span>
               <span class="stepText">
                 <span v-math="s.result"></span>
-                <span v-if="s.unit" v-math="s.unit" class="stepUnitSuffix"></span>
+                <span v-if="s.unit" v-math="localizedCalcStepUnit(s.unit)" class="stepUnitSuffix"></span>
               </span>
             </div>
             <div v-if="s.note" class="stepLine">
-              <span class="stepLabel">{{ curLang === 'zh' ? '说明' : 'Note' }}</span>
-              <span class="stepText">{{ s.note }}</span>
+              <span class="stepLabel">{{ cur.stepLabels.note }}</span>
+              <span class="stepText">{{ localizedCalcStepNote(s.note) }}</span>
             </div>
           </div>
         </div>
@@ -776,6 +859,7 @@ const methodDetails = ref(null);
 const panelState = reactive({ method: true, geo: true, steel: true, cost: true, coeff: false });
 const schemeLoading = ref(false);
 const schemes = reactive({ cheap: null, safe: null, green: null, cheapIsOptimal: false });
+const advancedFeaturesEnabled = ref(false);
 
 function renderMath(tex, element) {
   if (!window.katex || !element) return;
@@ -885,6 +969,10 @@ const t = {
     collapseAll: "收起全部",
     example: "示例",
     clear: "清空",
+    moreFeatures: "更多功能",
+    moreFeaturesActive: "更多功能 · 已开启",
+    moreFeaturesOn: "已启用：地区气候、省份与方案建议",
+    moreFeaturesOff: "已关闭扩展功能",
     calcMethod: "计算方法",
     methodType: "承载力类型",
     province: "所在省份",
@@ -942,11 +1030,39 @@ const t = {
     concPrice: "混凝土单价 (元/m³)",
     steelPrice: "钢筋单价 (元/kg)",
     coefficients: "系数（可选）",
-    carbonFactors: "碳排放因子 (kg CO2e/unit)",
-    efConcProd: "混凝土生产阶段",
-    efSteelProd: "钢筋生产阶段",
-    efConcEol: "混凝土回收处置",
-    efSteelEol: "钢筋回收处置",
+    carbonFactors: "碳排放因子",
+    coeffHints: {
+      fy: "钢筋屈服强度标准值",
+      gamma_s: "钢筋材料分项系数",
+      gamma_c: "混凝土材料分项系数",
+      alpha1: "等效矩形应力图系数",
+      beta1: "受压区等效高度系数",
+      ef_conc_prod: "混凝土生产阶段",
+      ef_steel_prod: "钢筋生产阶段",
+      ef_conc_eol: "混凝土回收处置",
+      ef_steel_eol: "钢筋回收处置",
+    },
+    coeffUnits: {
+      fy: "单位：MPa",
+      ef_conc_prod: "单位：kg CO₂e / m³",
+      ef_steel_prod: "单位：kg CO₂e / kg",
+      ef_conc_eol: "单位：kg CO₂e / m³",
+      ef_steel_eol: "单位：kg CO₂e / kg",
+    },
+    midHints: {
+      x: "中和轴深度",
+      a: "等效受压区高度",
+      y_c: "合力作用点至受压边缘距离",
+      scale: "钢筋屈服力折算系数",
+      as_old: "原纵筋面积",
+      as_new: "新增纵筋面积",
+      as_total: "纵筋总面积",
+      d_old: "原截面有效高度",
+      d_new: "加固后有效高度",
+      fcd_old: "原混凝土抗压强度设计值",
+      fcd_new: "新混凝土抗压强度设计值",
+      fyd: "钢筋抗拉强度设计值",
+    },
     calculate: "计算",
     calculating: "计算中...",
     results: "计算结果",
@@ -997,6 +1113,13 @@ const t = {
     check: "校核",
     midValues: "中间量（核对用）",
     calcSteps: "计算过程",
+    stepLabels: {
+      formula: "公式",
+      subst: "代入",
+      result: "结果",
+      note: "说明",
+      stepsCount: "步",
+    },
     warnings: "告警",
     schemeSuggestions: "方案建议",
     regenerate: "重新生成",
@@ -1012,6 +1135,21 @@ const t = {
     lowerCarbon: "更低碳排",
     noGreenScheme: "未找到满足安全且造价≤基准112%的更低碳方案",
     cheapIsOptimalHint: "当前方案已在安全候选中造价最低（或持平）",
+    diffLabels: {
+      b1: "b1",
+      h1: "h1",
+      newRebar: "新增纵筋",
+      stirrupSpacing: "箍筋间距 s",
+      stirrupLegs: "箍筋肢数",
+      wallThickness: "墙厚 t",
+      wallLength: "墙肢长度 l_w",
+      fckOld: "f_ck,原",
+      fckNew: "f_ck,新",
+      fyOld: "f_y,原",
+      fyNew: "f_y,新",
+      defaultVal: "默认",
+      noChange: "参数与当前一致",
+    },
     toastAutoFill: "已根据计算方法自动填充默认参数（可自行修改）",
     toastFixInput: "请先修正输入项（红框提示）",
     langSwitch: "English",
@@ -1068,6 +1206,10 @@ const t = {
     collapseAll: "Collapse All",
     example: "Example",
     clear: "Clear",
+    moreFeatures: "More features",
+    moreFeaturesActive: "More features · On",
+    moreFeaturesOn: "Enabled: region/climate, province, and scheme suggestions",
+    moreFeaturesOff: "Extended features hidden",
     calcMethod: "Calculation Method",
     methodType: "Reinforcement Type",
     province: "Province",
@@ -1125,11 +1267,39 @@ const t = {
     concPrice: "Conc. Price (CNY/m³)",
     steelPrice: "Steel Price (CNY/kg)",
     coefficients: "Coeffs (Optional)",
-    carbonFactors: "Carbon Factors (kg CO2e/unit)",
-    efConcProd: "Conc. Production",
-    efSteelProd: "Steel Production",
-    efConcEol: "Conc. End-of-Life",
-    efSteelEol: "Steel End-of-Life",
+    carbonFactors: "Carbon emission factors",
+    coeffHints: {
+      fy: "Rebar yield strength (standard value)",
+      gamma_s: "Partial factor for steel",
+      gamma_c: "Partial factor for concrete",
+      alpha1: "Equivalent rectangular stress block factor",
+      beta1: "Compression zone height factor",
+      ef_conc_prod: "Concrete production stage",
+      ef_steel_prod: "Steel production stage",
+      ef_conc_eol: "Concrete end-of-life",
+      ef_steel_eol: "Steel end-of-life",
+    },
+    coeffUnits: {
+      fy: "Unit: MPa",
+      ef_conc_prod: "Unit: kg CO₂e / m³",
+      ef_steel_prod: "Unit: kg CO₂e / kg",
+      ef_conc_eol: "Unit: kg CO₂e / m³",
+      ef_steel_eol: "Unit: kg CO₂e / kg",
+    },
+    midHints: {
+      x: "Neutral axis depth",
+      a: "Equivalent compression zone height",
+      y_c: "Resultant force distance from compression edge",
+      scale: "Steel yield force scaling factor",
+      as_old: "Original rebar area",
+      as_new: "Added rebar area",
+      as_total: "Total rebar area",
+      d_old: "Original effective depth",
+      d_new: "Effective depth after jacketing",
+      fcd_old: "Original concrete design compressive strength",
+      fcd_new: "New concrete design compressive strength",
+      fyd: "Rebar design tensile strength",
+    },
     calculate: "Calculate",
     calculating: "Calculating...",
     results: "Results",
@@ -1180,6 +1350,13 @@ const t = {
     check: "Check",
     midValues: "Intermediate Values",
     calcSteps: "Calculation Steps",
+    stepLabels: {
+      formula: "Formula",
+      subst: "Subst.",
+      result: "Result",
+      note: "Note",
+      stepsCount: "steps",
+    },
     warnings: "Warnings",
     schemeSuggestions: "Schemes",
     regenerate: "Regenerate",
@@ -1195,6 +1372,21 @@ const t = {
     lowerCarbon: "Lower CO₂e",
     noGreenScheme: "No lower-carbon scheme found that is safe and within ~112% of baseline cost",
     cheapIsOptimalHint: "Current design already has the lowest (or tied) cost among safe options",
+    diffLabels: {
+      b1: "b1",
+      h1: "h1",
+      newRebar: "Added rebar",
+      stirrupSpacing: "Stirrup spacing s",
+      stirrupLegs: "Stirrup legs",
+      wallThickness: "Wall thickness t",
+      wallLength: "Wall length l_w",
+      fckOld: "f_ck, orig.",
+      fckNew: "f_ck, new",
+      fyOld: "f_y, orig.",
+      fyNew: "f_y, new",
+      defaultVal: "default",
+      noChange: "Same as current parameters",
+    },
     toastAutoFill: "Parameters auto-filled based on method",
     toastFixInput: "Please fix input errors (red boxes)",
     langSwitch: "中文",
@@ -1249,6 +1441,59 @@ const t = {
 
 const curLang = ref("zh");
 const cur = computed(() => t[curLang.value]);
+
+const calcStepTitleEn = {
+  "材料设计强度": "Material Design Strength",
+  "纵筋面积": "Rebar Area",
+  "有效高度（自顶边向下）": "Effective Height (from top)",
+  "受拉钢筋合力（按屈服）": "Tension Force (at yield)",
+  "钢筋降阶（受压区不足以平衡）": "Rebar Scaling (insufficient compression zone)",
+  "平衡求中和轴与受压合力": "Balance Equation for Neutral Axis",
+  "受弯承载力": "Bending Capacity",
+  "材料用量与成本": "Material Quantities and Cost",
+  "受剪承载力（简化）": "Shear Capacity (simplified)",
+  "受剪校核": "Shear Check",
+  "轴心受压承载力（简化）": "Axial Compression Capacity (simplified)",
+  "轴压校核": "Axial Compression Check",
+  "轴压比": "Axial Ratio",
+  "剪力墙受剪承载力（简化）": "Shear Wall Shear Capacity (simplified)",
+  "轴压承载力（简化）": "Axial Capacity (simplified)",
+  "受弯承载力（用于偏心受压校核）": "Bending Capacity (for eccentric check)",
+  "偏心受压校核（简化）": "Eccentric Compression Check (simplified)",
+};
+
+const calcStepTitleZh = Object.fromEntries(
+  Object.entries(calcStepTitleEn).map(([zh, en]) => [en, zh]),
+);
+
+const calcStepUnitEn = { 元: "CNY" };
+const calcStepUnitZh = { CNY: "元" };
+
+function localizedCalcStepTitle(title) {
+  if (!title) return title;
+  if (curLang.value === "en") return calcStepTitleEn[title] || title;
+  return calcStepTitleZh[title] || title;
+}
+
+function localizedCalcStepUnit(unit) {
+  if (!unit) return unit;
+  if (curLang.value === "en") return calcStepUnitEn[unit] || unit;
+  return calcStepUnitZh[unit] || unit;
+}
+
+function localizedCalcStepNote(note) {
+  return note;
+}
+
+function isMathNote(note) {
+  if (!note || typeof note !== "string") return false;
+  return /\\frac|\\max|\\cdot|\\text|[\^_]\{/.test(note);
+}
+
+function toggleAdvancedFeatures() {
+  advancedFeaturesEnabled.value = !advancedFeaturesEnabled.value;
+  showToast(advancedFeaturesEnabled.value ? cur.value.moreFeaturesOn : cur.value.moreFeaturesOff);
+}
 
 function toggleLang() {
   curLang.value = curLang.value === "zh" ? "en" : "zh";
@@ -1639,31 +1884,22 @@ const displayClimateType = computed(() => {
 });
 
 const displaySuggestions = computed(() => {
-  if (!result.value) return [];
-  const res = result.value;
-  const climate = res.climate_type || "";
-  const s = cur.value.suggestionItems;
-  const list = [s.base];
+  if (!advancedFeaturesEnabled.value || !result.value) return [];
+  const fromApi = result.value.suggestions;
+  if (Array.isArray(fromApi) && fromApi.length) return fromApi;
+  return [];
+});
 
-  if (climate.includes("严寒") || climate.includes("Severe Cold")) {
-    list.push(s.severe_cold_1, s.severe_cold_2);
-  } else if (climate.includes("寒冷") || climate.includes("Cold")) {
-    list.push(s.cold_1);
-  } else if (climate.includes("夏热冬冷") || climate.includes("Hot Summer and Cold Winter")) {
-    list.push(s.hot_summer_cold_winter_1);
-  } else if (climate.includes("夏热冬暖") || climate.includes("Hot Summer and Warm Winter")) {
-    list.push(s.hot_summer_warm_winter_1);
-  } else if (climate.includes("温和") || climate.includes("Mild")) {
-    list.push(s.mild_1);
+watch(curLang, async () => {
+  if (!result.value) return;
+  try {
+    result.value = await evaluatePayload(payloadFromForm());
+    if (form.section_mode === "design" && form.calc_method !== "axial_ratio") {
+      await generateSchemes();
+    }
+  } catch {
+    /* keep previous result if refresh fails */
   }
-
-  const u = Number(res.utilization);
-  if (Number.isFinite(u)) {
-    if (u > 0.9) list.push(s.util_high);
-    else if (u < 0.5) list.push(s.util_low);
-  }
-
-  return list;
 });
 
 async function submit() {
@@ -1786,6 +2022,9 @@ function clamp(n, lo, hi) {
 }
 
 function diffLines(basePayload, newPayload) {
+  const labels = cur.value.diffLabels;
+  const sep = curLang.value === "zh" ? "：" : ": ";
+  const arrow = " → ";
   const lines = [];
   const add = (label, a, b, unit = "") => {
     const na = Number(a);
@@ -1796,31 +2035,31 @@ function diffLines(basePayload, newPayload) {
     } else {
       if (String(a) === String(b)) return;
     }
-    lines.push(`${label}：${a}${unit} → ${b}${unit}`);
+    lines.push(`${label}${sep}${a}${unit}${arrow}${b}${unit}`);
   };
 
-  add("b1", basePayload.b1_mm, newPayload.b1_mm, "mm");
-  add("h1", basePayload.h1_mm, newPayload.h1_mm, "mm");
-  add("新增纵筋", `${basePayload.rebar_new.count}Ø${basePayload.rebar_new.dia_mm}`, `${newPayload.rebar_new.count}Ø${newPayload.rebar_new.dia_mm}`);
+  add(labels.b1, basePayload.b1_mm, newPayload.b1_mm, "mm");
+  add(labels.h1, basePayload.h1_mm, newPayload.h1_mm, "mm");
+  add(labels.newRebar, `${basePayload.rebar_new.count}Ø${basePayload.rebar_new.dia_mm}`, `${newPayload.rebar_new.count}Ø${newPayload.rebar_new.dia_mm}`);
   if (basePayload.stirrup_spacing_mm != null && newPayload.stirrup_spacing_mm != null) {
-    add("箍筋间距 s", basePayload.stirrup_spacing_mm, newPayload.stirrup_spacing_mm, "mm");
+    add(labels.stirrupSpacing, basePayload.stirrup_spacing_mm, newPayload.stirrup_spacing_mm, "mm");
   }
   if (basePayload.stirrup_legs != null && newPayload.stirrup_legs != null) {
-    add("箍筋肢数", basePayload.stirrup_legs, newPayload.stirrup_legs);
+    add(labels.stirrupLegs, basePayload.stirrup_legs, newPayload.stirrup_legs);
   }
   if (basePayload.wall_thickness_mm != null || newPayload.wall_thickness_mm != null) {
-    add("墙厚 t", basePayload.wall_thickness_mm ?? "默认", newPayload.wall_thickness_mm ?? "默认", "mm");
+    add(labels.wallThickness, basePayload.wall_thickness_mm ?? labels.defaultVal, newPayload.wall_thickness_mm ?? labels.defaultVal, "mm");
   }
   if (basePayload.wall_length_mm != null || newPayload.wall_length_mm != null) {
-    add("墙肢长度 l_w", basePayload.wall_length_mm ?? "默认", newPayload.wall_length_mm ?? "默认", "mm");
+    add(labels.wallLength, basePayload.wall_length_mm ?? labels.defaultVal, newPayload.wall_length_mm ?? labels.defaultVal, "mm");
   }
-  add("f_ck,原", basePayload.fck_old_mpa, newPayload.fck_old_mpa, " MPa");
-  add("f_ck,新", basePayload.fck_new_mpa, newPayload.fck_new_mpa, " MPa");
+  add(labels.fckOld, basePayload.fck_old_mpa, newPayload.fck_old_mpa, " MPa");
+  add(labels.fckNew, basePayload.fck_new_mpa, newPayload.fck_new_mpa, " MPa");
   if (basePayload.coeff && newPayload.coeff) {
-    add("f_y,原", basePayload.coeff.fy_old_mpa, newPayload.coeff.fy_old_mpa, " MPa");
-    add("f_y,新", basePayload.coeff.fy_new_mpa, newPayload.coeff.fy_new_mpa, " MPa");
+    add(labels.fyOld, basePayload.coeff.fy_old_mpa, newPayload.coeff.fy_old_mpa, " MPa");
+    add(labels.fyNew, basePayload.coeff.fy_new_mpa, newPayload.coeff.fy_new_mpa, " MPa");
   }
-  return lines.length ? lines : ["参数与当前一致"];
+  return lines.length ? lines : [labels.noChange];
 }
 
 async function generateSchemes() {
@@ -2496,6 +2735,16 @@ function resetForm() {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+.btnAuxToggle--on {
+  background: color-mix(in srgb, var(--accent) 12%, #f1f5f9);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  color: #1e3a5f;
+}
+.btnAuxToggle--on:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, #e2e8f0);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line-strong));
+  color: #1e3a5f;
+}
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2604,6 +2853,30 @@ details[open] > .summary .summaryChevron {
   font-weight: 500;
   color: var(--text-muted);
   line-height: 1.35;
+}
+.panelContent--coeff .row {
+  grid-template-columns: minmax(168px, 280px) 1fr;
+}
+.coeffSymbol {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  overflow-x: auto;
+  line-height: 1.2;
+}
+.coeffLabel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 4px 6px;
+}
+.labelAnnot {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.3;
+  text-align: right;
 }
 input {
   width: 100%;
@@ -2945,18 +3218,31 @@ button:focus-visible:not(:disabled) {
 }
 .midItem {
   display: grid;
-  grid-template-columns: 80px 1fr 56px;
-  align-items: baseline;
+  grid-template-columns: minmax(92px, 1.15fr) 1fr auto;
+  align-items: start;
   gap: 6px;
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 8px 10px;
   background: #f8fafc;
 }
+.midKeyCol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 .midKey {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   color: var(--text-muted);
   font-size: 13px;
+}
+.midAnnot {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.25;
+  word-break: break-word;
 }
 .midVal {
   text-align: right;
@@ -3192,6 +3478,16 @@ button:focus-visible:not(:disabled) {
   .grid {
     grid-template-columns: 1fr;
   }
+  .panelContent--coeff .row {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  .panelContent--coeff .coeffLabel {
+    justify-content: flex-start;
+  }
+  .panelContent--coeff .labelAnnot {
+    text-align: left;
+  }
   .kpiGrid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -3240,6 +3536,56 @@ button:focus-visible:not(:disabled) {
   }
   .row label {
     text-align: left;
+  }
+  .coeffLabel {
+    justify-content: flex-start;
+  }
+  .labelAnnot {
+    text-align: left;
+  }
+  .panelContent--coeff .row--coeff {
+    gap: 10px;
+    margin: 0 0 10px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(248, 250, 252, 0.96);
+  }
+  .panelContent--coeff .coeffLabel {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+  }
+  .panelContent--coeff .coeffSymbol {
+    font-size: 15px;
+    padding: 2px 0;
+  }
+  .panelContent--coeff .coeffSymbol .katex {
+    font-size: 1.05em;
+  }
+  .panelContent--coeff .labelAnnot {
+    width: 100%;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .panelContent--coeff input {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+  .panelContent--coeff .help {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .panelContent--coeff .divider {
+    margin: 10px 0 12px;
+  }
+  .panelContent--coeff .coeffSubheading {
+    margin: 4px 0 8px;
+    font-size: 14px;
   }
   .actions {
     display: none;
@@ -3367,7 +3713,8 @@ button:focus-visible:not(:disabled) {
   .kpiCard--sub,
   .midItem,
   .stepItem,
-  .schemeKpi {
+  .schemeKpi,
+  .panelContent--coeff .row--coeff {
     background: #151a24;
     border-color: var(--line);
   }
